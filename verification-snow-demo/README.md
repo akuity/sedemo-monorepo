@@ -10,6 +10,8 @@ Published to: `ghcr.io/akuity/sedemo-monorepo-snow-demo`
 
 Tags follow the pattern `^\d*-[a-z]*$` (e.g. `218-yellow`).
 
+Red tags cause failures
+
 ## Releasing
 
 ```bash
