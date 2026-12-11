@@ -30,7 +30,6 @@ config:
         team-daniel: 
           warehouse: features
         team-eddie: {}
-        team-emily: {}
         team-namho: {}
         beyond-k8s: {}
     eddies:
