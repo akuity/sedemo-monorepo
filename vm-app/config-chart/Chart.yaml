@@ -2,4 +2,4 @@ apiVersion: v2
 name: rollouts-demo-env
 description: Renders rollouts-demo.env, the systemd EnvironmentFile for rollouts-app running on a VM. Output is a plain KEY=VALUE file, not Kubernetes manifests.
 type: application
-version: 0.2.0
+version: 0.2.1
