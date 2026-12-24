@@ -126,13 +126,13 @@ spec:
         purpose: checkout-api
     spec:
       containers:
-        - image: "ghcr.io/akuity/sedemo-monorepo-rollouts-app:50-blue"
+        - image: "ghcr.io/akuity/sedemo-monorepo-rollouts-app:51-yellow"
           name: "gov-checkout-app"
           ports:
             - containerPort: 8080
           env:
             - name: SEMVER
-              value: "50-blue"
+              value: "51-yellow"
             - name: STAGE
               value: dev
             - name: NAMESPACE
