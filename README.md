@@ -6,7 +6,7 @@ This repo houses the custom applications used by Akuity teams in customer demos.
 
 | Directory | Image | Used By |
 |-----------|-------|---------|
-| [`rollouts-app`](rollouts-app/) | `ghcr.io/akuity/sedemo-monorepo-rollouts-app` | [demo-rollouts](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-rollouts/kargo), [templated-teams](https://github.com/akuity/sedemo-platform/tree/main/templated-teams) |
+| [`rollouts-app`](rollouts-app/) | `ghcr.io/akuity/sedemo-monorepo-rollouts-app` | [progressive-delivery](https://github.com/akuity/sedemo-platform/tree/main/apps/progressive-delivery), [demo-rollouts](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-rollouts/kargo), [templated-teams](https://github.com/akuity/sedemo-platform/tree/main/templated-teams) |
 | [`active-active`](active-active/) | `ghcr.io/akuity/sedemo-monorepo-active-active` | [active-active](https://github.com/akuity/sedemo-platform/tree/main/apps/active-active/kargo) |
 | [`verification-snow-demo`](verification-snow-demo/) | `ghcr.io/akuity/sedemo-monorepo-snow-demo` | [demo-snow](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-snow/kargo) |
 | [`beyond-k8s/lambda-app`](beyond-k8s/lambda-app/) | ECR: `sedemo/beyond-k8s-lambda` | [beyond-k8s](https://github.com/akuity/sedemo-platform/tree/main/apps/beyond-k8s/kargo) |

@@ -8,6 +8,17 @@ on:
     paths:
       - 'rollouts-app/**'
       - '.github/workflows/publish-rollouts-app.yml'
+  workflow_dispatch:
+    inputs:
+      color:
+        description: Color of the release
+        type: choice
+        options: [red, orange, yellow, green, blue, purple]
+        default: green
+      bad:
+        description: Bad release (about half of requests fail)
+        type: boolean
+        default: false
 permissions:
   packages: write
   attestations: write
@@ -39,10 +50,21 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Pick release color
+        env:
+          INPUT_COLOR: ${{ inputs.color }}
+          BAD: ${{ inputs.bad }}
         run: |
           COLORS=("red" "green" "blue" "yellow" "purple" "orange")
           INDEX=$(( $GITHUB_RUN_NUMBER % ${#COLORS[@]} ))
-          echo "APP_COLOR=${COLORS[$INDEX]}" >> $GITHUB_ENV\
+          APP_COLOR=${INPUT_COLOR:-${COLORS[$INDEX]}}
+          TAG="$GITHUB_RUN_NUMBER-$APP_COLOR"
+          if [ "$BAD" = "true" ]; then
+            TAG="$TAG-bad"
+            # The app inverts this value: 15 would mean 85% errors.
+            echo "ERROR_RATE=50" >> "$GITHUB_ENV"
+          fi
+          echo "APP_COLOR=$APP_COLOR" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
       - name: Build and push Docker image
         uses: docker/build-push-action@v5
         id: push
@@ -52,23 +74,24 @@ jobs:
           platforms: linux/amd64,linux/arm64
           build-args: |
             COLOR=${{ env.APP_COLOR }}
+            ERROR_RATE=${{ env.ERROR_RATE }}
           labels: |
             org.opencontainers.image.title="Rollouts App"
             org.opencontainers.image.description="A visualization app for Kubernetes progressive rollouts"
             org.opencontainers.image.revision=${{ github.sha }}
-            org.opencontainers.image.version=${{ github.run_number }}-${{ env.APP_COLOR }}
+            org.opencontainers.image.version=${{ env.TAG }}
             org.opencontainers.image.url=${{ github.repositoryUrl }}
             org.opencontainers.image.source=${{ github.repositoryUrl }}
           annotations: |
             index,manifest:org.opencontainers.image.title="Rollouts App"
             index,manifest:org.opencontainers.image.description="A visualization app for Kubernetes progressive rollouts"
             index,manifest:org.opencontainers.image.revision=${{ github.sha }}
-            index,manifest:org.opencontainers.image.version=${{ github.run_number }}-${{ env.APP_COLOR }}
+            index,manifest:org.opencontainers.image.version=${{ env.TAG }}
             index,manifest:org.opencontainers.image.url=${{ github.repositoryUrl }}
             index,manifest:org.opencontainers.image.source=${{ github.repositoryUrl }}
           tags: |
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME}}:latest
-            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME}}:${{ github.run_number }}-${{ env.APP_COLOR }}
+            ${{ !inputs.bad && format('{0}/{1}:latest', env.REGISTRY, env.IMAGE_NAME) || '' }}
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME}}:${{ env.TAG }}
       - name: Generate artifact attestation
         uses: actions/attest-build-provenance@v3
         with:
@@ -79,8 +102,8 @@ jobs:
         run: |
             git config --local user.email "action@github.com"
             git config --local user.name "GitHub Action"
-            git tag -a "${{ github.run_number }}-${{ env.APP_COLOR }}" -m "Release ${{ github.run_number }}-${{ env.APP_COLOR }}"
-            git push origin "${{ github.run_number }}-${{ env.APP_COLOR }}"
+            git tag -a "${{ env.TAG }}" -m "Release ${{ env.TAG }}"
+            git push origin "${{ env.TAG }}"
   cleanup:
     name: ghcr.io cleanup action
     runs-on: ubuntu-latest
