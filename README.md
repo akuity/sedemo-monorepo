@@ -6,7 +6,7 @@ This repo houses the custom applications used by Akuity teams in customer demos.
 
 | Directory | Image | Used By |
 |-----------|-------|---------|
-| [`rollouts-app`](rollouts-app/) | `ghcr.io/akuity/sedemo-monorepo-rollouts-app` | [progressive-delivery](https://github.com/akuity/sedemo-platform/tree/main/apps/progressive-delivery), [demo-rollouts](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-rollouts/kargo), [templated-teams](https://github.com/akuity/sedemo-platform/tree/main/templated-teams) |
+| [`rollouts-app`](rollouts-app/) | `ghcr.io/akuity/sedemo-monorepo-rollouts-app` | [progressive-delivery](https://github.com/akuity/sedemo-platform/tree/main/apps/progressive-delivery), [demo-rollouts](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-rollouts/kargo), [platform-golden-path](https://github.com/akuity/sedemo-platform/tree/main/apps/platform-golden-path) |
 | [`active-active`](active-active/) | `ghcr.io/akuity/sedemo-monorepo-active-active` | [active-active](https://github.com/akuity/sedemo-platform/tree/main/apps/active-active/kargo) |
 | [`verification-snow-demo`](verification-snow-demo/) | `ghcr.io/akuity/sedemo-monorepo-snow-demo` | [demo-snow](https://github.com/akuity/sedemo-platform/tree/main/apps/demo-snow/kargo) |
 | [`beyond-k8s/lambda-app`](beyond-k8s/lambda-app/) | ECR: `sedemo/beyond-k8s-lambda` | [beyond-k8s](https://github.com/akuity/sedemo-platform/tree/main/apps/beyond-k8s/kargo) |
@@ -14,9 +14,11 @@ This repo houses the custom applications used by Akuity teams in customer demos.
 
 ## Special Directories
 
-### `templated`
+### `golden-path`
 
-Each subdirectory spawns a dedicated Kargo project with dev → staging → prod stages. The platform team controls the Helm chart and pipeline; app teams supply a `platform/app-values.yaml` with their image and config. See [`templated/README.md`](templated/README.md) for requirements.
+One folder per app team. Each has a `platform/app-values.yaml`, and becomes a Kargo project named `golden-path-<team>`. Add or remove a team with the **Create Golden Path Team** and **Delete Golden Path Team** workflows. See [platform-golden-path](https://github.com/akuity/sedemo-platform/tree/main/apps/platform-golden-path).
+
+`governed` and `templated` are the older versions of this and will be removed.
 
 ### `beyond-k8s`
 

@@ -1,13 +1,13 @@
-name: Create Governed Project
-# Onboards a governed tenant: writes governed/<name>/platform/app-values.yaml,
-# checks it against the platform's guardrails (sedemo-platform/governed-teams),
-# and pushes it to main. The governed-team-projects ApplicationSet then creates
-# the gov-<name> Kargo project and the gov-<name>-dev/-staging/-prod apps.
+name: Create Golden Path Team
+# Onboards a golden path team: writes golden-path/<name>/platform/app-values.yaml,
+# checks it against the platform's guardrails (sedemo-platform/apps/platform-golden-path),
+# and pushes it to main. The golden-path-projects ApplicationSet then creates
+# the golden-path-<name> Kargo project and the golden-path-<name>-dev/-staging/-prod apps.
 on:
   workflow_dispatch:
     inputs:
       name:
-        description: "Tenant name (e.g. orders). Lowercase letters, numbers, dashes. Becomes Kargo project gov-<name>."
+        description: "Tenant name (e.g. orders). Lowercase letters, numbers, dashes. Becomes Kargo project golden-path-<name>."
         required: true
         type: string
       imageRepository:
@@ -42,7 +42,7 @@ on:
         type: string
         default: main
       ingressPrefix:
-        description: "argocd only: URL prefix (dev.<prefix>.akpdemoapps.link). Empty = <name>-gov."
+        description: "argocd only: URL prefix (dev.<prefix>.akpdemoapps.link). Empty = <name>-golden."
         type: string
         default: ""
       purposeLabel:
@@ -58,7 +58,7 @@ on:
         type: string
         default: "2"
       s3Enabled:
-        description: "Give the app an S3 bucket (gov-<name>-<env>-bucket)."
+        description: "Give the app an S3 bucket (golden-path-<name>-<env>-bucket)."
         type: boolean
         default: false
       slackEnabled:
@@ -179,14 +179,15 @@ on:
         default: false
 
 concurrency:
-  group: governed-tenants
+  group: golden-path-teams
   cancel-in-progress: false
 
 jobs:
-  create-governed-tenant:
+  create-golden-path-team:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write   # start the dashboard build
     env:
       NAME: ${{ inputs.name }}
       IMAGE_REPO: ${{ inputs.imageRepository }}
@@ -230,18 +231,18 @@ jobs:
           [[ "$NAME" =~ ^[a-z0-9]([a-z0-9-]{0,38}[a-z0-9])?$ ]] \
             || fail "name '$NAME' must be lowercase letters, numbers and dashes (max 40), starting and ending with a letter or number."
           [ "$NAME" != "template" ] || fail "'template' is reserved."
-          [ ! -e "governed/$NAME" ] || fail "governed/$NAME already exists. Run Delete Governed Project first, or edit the file directly."
+          [ ! -e "golden-path/$NAME" ] || fail "golden-path/$NAME already exists. Run Delete Golden Path Team first, or edit the file directly."
           [[ "$REPLICAS" =~ ^[0-9]+$ ]] && [ "$REPLICAS" -ge 1 ] && [ "$REPLICAS" -le 10 ] \
             || fail "replicaCount must be a number from 1 to 10."
 
           if [ "$DEPLOY_METHOD" = "argocd" ]; then
-            PREFIX="${INGRESS_PREFIX:-$NAME-gov}"
+            PREFIX="${INGRESS_PREFIX:-$NAME-golden}"
             PURPOSE="${PURPOSE:-$NAME-api}"
             [[ "$PREFIX" =~ ^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$ ]] \
               || fail "ingressPrefix '$PREFIX' must be a DNS label (lowercase letters, numbers, dashes)."
             [[ "$PURPOSE" =~ ^[A-Za-z0-9]([-A-Za-z0-9_.]{0,61}[A-Za-z0-9])?$ ]] \
               || fail "purposeLabel '$PURPOSE' isn't a valid Kubernetes label value."
-            if [ -n "$(grep -rlE "custom_prefix:[[:space:]]*['\"]?$PREFIX['\"]?[[:space:]]*$" governed/ templated/ 2>/dev/null)" ]; then
+            if [ -n "$(grep -rlE "custom_prefix:[[:space:]]*['\"]?$PREFIX['\"]?[[:space:]]*$" golden-path/ governed/ templated/ 2>/dev/null)" ]; then
               fail "ingress prefix '$PREFIX' is already used by another team. Pick another ingressPrefix."
             fi
             echo "prefix=$PREFIX" >> "$GITHUB_OUTPUT"
@@ -255,7 +256,7 @@ jobs:
 
           # Extra steps: each must be on the platform's allowlist (read live from
           # platform-controls.yaml) and one this workflow knows how to configure.
-          ALLOWED="$(yq '.allowedTenantSteps[]' .platform/governed-teams/kargo-chart/platform-controls.yaml)"
+          ALLOWED="$(yq '.allowedTenantSteps[]' .platform/apps/platform-golden-path/kargo-chart/platform-controls.yaml)"
           KNOWN="trivy-image grype opa-test kyverno-policy-apply gitleaks-scan extract-images http hello-world random-number teams-notify send-message wait-for-approval"
           # These read the rendered manifests or the source checkout, or check the
           # app's URL, which only Argo CD tenants have.
@@ -301,7 +302,7 @@ jobs:
           KARGO_OPEN: "$"
         run: |
           set -euo pipefail
-          DIR="governed/$NAME/platform"
+          DIR="golden-path/$NAME/platform"
           FILE="$DIR/app-values.yaml"
           BODY="$(mktemp)"
           mkdir -p "$DIR"
@@ -343,9 +344,9 @@ jobs:
               opa-test)          CONFIG='{"path": "./out"}' ;;
               extract-images)    CONFIG='{"path": "out"}' ;;
               kyverno-policy-apply) # prod's own policy check, run early
-                CONFIG='{"policy": "./chart/governed-teams/policies/prod-policies.yaml", "resource": "./out/manifests.yaml"}' ;;
+                CONFIG='{"policy": "./chart/apps/platform-golden-path/policies/prod-policies.yaml", "resource": "./out/manifests.yaml"}' ;;
               gitleaks-scan)     # the same folder prod's secret scan checks
-                export SCAN_PATH="./src/$(yq '.checks.secretScan.path' .platform/governed-teams/kargo-chart/platform-controls.yaml)"
+                export SCAN_PATH="./src/$(yq '.checks.secretScan.path' .platform/apps/platform-golden-path/kargo-chart/platform-controls.yaml)"
                 CONFIG='{"path": strenv(SCAN_PATH)}' ;;
               http) # after deploy only: checks the version just deployed. Retries
                     # while Argo CD syncs and, on a first deploy, the certificate is issued.
@@ -353,14 +354,14 @@ jobs:
                 RETRY=', "retry": {"timeout": "5m"}'
                 CONFIG='{"method": "GET", "url": strenv(URL), "successExpression": "response.status == 200"}' ;;
               hello-world)
-                export MSG="Hello from gov-$NAME, $VERB $1"
+                export MSG="Hello from golden-path-$NAME, $VERB $1"
                 CONFIG='{"message": strenv(MSG)}' ;;
               random-number)     CONFIG='{"range": 100}' ;;
-              teams-notify) # needs a teams-webhook Secret in the gov-<name> project
-                export TITLE="gov-$NAME: $VERB $1" MSG="$IMAGE_REPO:$TAG_EXPR" STEP_CONTINUE=true
+              teams-notify) # needs a teams-webhook Secret in the golden-path-<name> project
+                export TITLE="golden-path-$NAME: $VERB $1" MSG="$IMAGE_REPO:$TAG_EXPR" STEP_CONTINUE=true
                 CONFIG='{"webhookURL": strenv(TEAMS_HOOK_EXPR), "title": strenv(TITLE), "message": strenv(MSG), "stage": strenv(ENV_NAME), "freight": strenv(FREIGHT_EXPR)}' ;;
               send-message) # posts to the kargo-notifications channel (slackEnabled)
-                export MSG="gov-$NAME: $VERB $1: $IMAGE_REPO:$TAG_EXPR" STEP_CONTINUE=true
+                export MSG="golden-path-$NAME: $VERB $1: $IMAGE_REPO:$TAG_EXPR" STEP_CONTINUE=true
                 CONFIG='{"channel": {"kind": "MessageChannel", "name": "kargo-notifications"}, "message": strenv(MSG)}' ;;
               wait-for-approval) # pauses until someone approves it in Kargo
                 STEP_CONTINUE=false
@@ -393,7 +394,7 @@ jobs:
                 send-message) y '.notifications.slack.enabled = true'
                   NOTES="$NOTES- send-message posts to the kargo-notifications Slack channel, so Slack notifications are turned on.\n" ;;
                 teams-notify)
-                  NOTES="$NOTES- teams-notify needs a Secret named \`teams-webhook\` (key \`teams-webhook\`) in the \`gov-$NAME\` Kargo project. Until it exists the step reports an error but doesn't block.\n" ;;
+                  NOTES="$NOTES- teams-notify needs a Secret named \`teams-webhook\` (key \`teams-webhook\`) in the \`golden-path-$NAME\` Kargo project. Until it exists the step reports an error but doesn't block.\n" ;;
                 wait-for-approval)
                   if [ "$when" = "before" ]; then
                     NOTES="$NOTES- wait-for-approval before the $env deploy: every promotion to $env waits for someone to approve it in Kargo.\n"
@@ -485,7 +486,7 @@ jobs:
             as: my-roll
             config:
               range: 6
-          - uses: teams-notify          # needs a teams-webhook Secret in the gov-$NAME project
+          - uses: teams-notify          # needs a teams-webhook Secret in the golden-path-$NAME project
             as: my-teams
             continueOnError: true
             config:
@@ -513,7 +514,7 @@ jobs:
           - uses: kyverno-policy-apply  # prod's Kyverno policies, run early
             as: my-policy
             config:
-              policy: ./chart/governed-teams/policies/prod-policies.yaml
+              policy: ./chart/apps/platform-golden-path/policies/prod-policies.yaml
               resource: ./out/manifests.yaml
           - uses: gitleaks-scan         # look for secrets in the app's source
             as: my-secret-scan
@@ -543,9 +544,9 @@ jobs:
           EOF
 
           {
-            echo "# Tenant: $NAME. Created by the Create Governed Project workflow"
+            echo "# Tenant: $NAME. Created by the Create Golden Path Team workflow"
             echo "# (run by $GITHUB_ACTOR, $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."
-            echo "# Settings reference: sedemo-platform/governed-teams/kargo-chart/values.yaml"
+            echo "# Settings reference: sedemo-platform/apps/platform-golden-path/kargo-chart/values.yaml"
             echo
             cat "$BODY"
             echo
@@ -553,7 +554,7 @@ jobs:
             echo "# Adding steps and stages later"
             echo "#"
             echo "# Edit this file and push to main. The platform checks it first: if something"
-            echo "# isn't allowed, the error shows on the gov-$NAME-kargo app in Argo CD and"
+            echo "# isn't allowed, the error shows on the golden-path-$NAME-kargo app in Argo CD and"
             echo "# nothing changes. Prod's checks are the same for every team and can't be"
             echo "# changed here."
             echo "#"
@@ -585,7 +586,7 @@ jobs:
         run: |
           set -uo pipefail
           OUT="$(mktemp)"
-          if .platform/governed-teams/tests/render.sh "$file" >"$OUT" 2>&1; then
+          if .platform/apps/platform-golden-path/tests/render.sh "$file" >"$OUT" 2>&1; then
             {
               echo "## Tenant \`$NAME\` passes the platform guardrails"
               echo
@@ -605,15 +606,28 @@ jobs:
             exit 1
           fi
 
+      - name: Add the team to the dashboard
+        run: |
+          set -euo pipefail
+          export PROJECT="golden-path-$NAME"
+          yq -i '.config.dashboards["golden-path"].projects[strenv(PROJECT)] = {"displayName": strenv(NAME), "warehouse": strenv(PROJECT)}' \
+            kargo-dashboard/deploy/chart/values.yaml
+
       - name: Commit and push
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git config --global user.name "Akuity Bot"
           git config --global user.email "akuitybot@akuity.io"
-          git add "governed/$NAME/"
-          git commit -m "Add governed tenant $NAME"
+          git add "golden-path/$NAME/" kargo-dashboard/deploy/chart/values.yaml
+          git commit -m "Add golden path team $NAME"
           git pull --rebase origin main
           git push origin main
+          # Pushes made with GITHUB_TOKEN don't trigger workflows, so start the
+          # dashboard build that picks up the new list. Not worth failing over.
+          gh workflow run publish-kargo-dashboard.yml --ref main \
+            || echo "::warning::Couldn't start the dashboard build. Run 'Publish new image' for kargo-dashboard by hand."
 
       - name: Next steps
         env:
@@ -623,11 +637,12 @@ jobs:
             echo
             echo "## Next steps"
             echo
-            echo "- The ApplicationSet creates \`gov-$NAME-appsets\` within a few minutes, then the Kargo project \`gov-$NAME\`."
-            echo "- If nothing shows up in Kargo, check the \`gov-$NAME-kargo\` app in Argo CD."
+            echo "- The ApplicationSet creates \`golden-path-$NAME-appsets\` within a few minutes, then the Kargo project \`golden-path-$NAME\`."
+            echo "- If nothing shows up in Kargo, check the \`golden-path-$NAME-kargo\` app in Argo CD."
             if [ "$DEPLOY_METHOD" = "argocd" ]; then
               echo "- URLs: https://dev.$PREFIX.akpdemoapps.link, https://staging.$PREFIX.akpdemoapps.link, https://prod.$PREFIX.akpdemoapps.link"
             fi
+            echo "- The team shows on https://kargo-dashboard-demo.akpdemoapps.link once the dashboard image is rebuilt and promoted."
             echo "- First promotions: promote **image** Freight to each Stage before chart Freight. If an auto-promotion of chart Freight errored with \`imageFrom(...)\`, promote the image Freight to that Stage."
             if [ "$QA" = "true" ] || [ "$SMOKE" = "true" ]; then
               echo "- Wait for each new environment's certificate (\`curl -sI https://<stage>.$PREFIX.akpdemoapps.link/\` returns 200) before promoting to a stage with an http check."

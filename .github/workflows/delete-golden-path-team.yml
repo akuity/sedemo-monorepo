@@ -1,0 +1,69 @@
+name: Delete Golden Path Team
+# Removes golden-path/<name>/. The golden-path-projects ApplicationSet then prunes
+# golden-path-<name>-appsets, which deletes the tenant's Argo CD apps, namespaces and
+# Kargo project (golden-path-<name>), including its Freight and promotion history.
+on:
+  workflow_dispatch:
+    inputs:
+      name:
+        description: "Tenant to delete (e.g. orders). Removes golden-path/<name>/ and everything the platform created for it."
+        required: true
+        type: string
+
+concurrency:
+  group: golden-path-teams
+  cancel-in-progress: false
+
+jobs:
+  delete-golden-path-team:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write   # start the dashboard build
+    env:
+      NAME: ${{ inputs.name }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check tenant exists
+        id: check
+        run: |
+          if ! [[ "$NAME" =~ ^[a-z0-9]([a-z0-9-]*[a-z0-9])?$ ]]; then
+            echo "::error::name '$NAME' isn't a valid tenant name."
+            exit 1
+          fi
+          if [ -d "golden-path/$NAME" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::golden-path/$NAME does not exist. Nothing to delete."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Remove tenant, commit and push
+        if: steps.check.outputs.exists == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config --global user.name "Akuity Bot"
+          git config --global user.email "akuitybot@akuity.io"
+          git rm -r --quiet "golden-path/$NAME"
+          # Keep the last row: the dashboard doesn't start with an empty list.
+          export PROJECT="golden-path-$NAME"
+          yq -i 'with(.config.dashboards["golden-path"] | select((.projects | length) > 1); del(.projects[strenv(PROJECT)]))' \
+            kargo-dashboard/deploy/chart/values.yaml
+          git add kargo-dashboard/deploy/chart/values.yaml
+          git commit -m "Remove golden path team $NAME"
+          git pull --rebase origin main
+          git push origin main
+          # Pushes made with GITHUB_TOKEN don't trigger workflows, so start the
+          # dashboard build that picks up the new list. Not worth failing over.
+          gh workflow run publish-kargo-dashboard.yml --ref main \
+            || echo "::warning::Couldn't start the dashboard build. Run 'Publish new image' for kargo-dashboard by hand."
+          {
+            echo "## Removed golden path team \`$NAME\`"
+            echo
+            echo "- Argo CD prunes \`golden-path-$NAME-appsets\` within a few minutes, which removes \`golden-path-$NAME-dev/-staging/-prod\`, their namespaces, and the Kargo project \`golden-path-$NAME\`."
+            echo "- If the Kargo project hangs in deletion, check the \`golden-path-$NAME-kargo\` app in Argo CD for stuck finalizers."
+          } >> "$GITHUB_STEP_SUMMARY"

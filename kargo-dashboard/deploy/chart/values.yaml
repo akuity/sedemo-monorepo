@@ -1,5 +1,4 @@
 replicaCount: 1
-
 # This sets the container image more information can be found here: https://kubernetes.io/docs/concepts/containers/images/
 image:
   repository: ghcr.io/akuity/sedemo-monorepo-kargo-dashboard
@@ -7,7 +6,6 @@ image:
   pullPolicy: IfNotPresent
   # Overrides the image tag whose default is the chart appVersion.
   tag: 1
-
 ingress:
   # The root domain for the ingress host. The full host will be <namespace>.<root_domain>.
   root_domain: akpdemoapps.link
@@ -18,16 +16,29 @@ config:
   kargo:
     url: https://kargo.akpdemoapps.link
     tokenEnv: KARGO_TOKEN
-  defaultDashboard: shared
+  defaultDashboard: golden-path
   dashboards:
+    # The Create and Delete Golden Path Team workflows add and remove rows here.
+    golden-path:
+      name: Golden Path
+      projects:
+        golden-path-payments:
+          displayName: payments
+          warehouse: golden-path-payments
+        golden-path-checkout:
+          displayName: checkout
+          warehouse: golden-path-checkout
+        golden-path-reports:
+          displayName: reports
+          warehouse: golden-path-reports
     shared:
       name: Shared
       projects:
-        team-ada: 
-          warehouses: 
+        team-ada:
+          warehouses:
             - akkoma-main
             - akkoma-release
-        team-daniel: 
+        team-daniel:
           warehouse: features
         team-eddie: {}
         team-namho: {}
@@ -40,7 +51,6 @@ config:
           warehouse: demo-rollouts
         sedemo-app-demo:
           warehouse: sedemo-app-demo
-        sedemo-app-oct: 
+        sedemo-app-oct:
           warehouse: sedemo-app-oct
         team-eddie: {}
-    

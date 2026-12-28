@@ -8,6 +8,8 @@ on:
     paths:
       - 'kargo-dashboard/**'
       - '.github/workflows/publish-kargo-dashboard.yml'
+  # Run by the golden path team workflows: their pushes don't trigger workflows.
+  workflow_dispatch:
 permissions:
   packages: write
   attestations: write
