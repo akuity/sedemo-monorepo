@@ -46,9 +46,6 @@ config:
     eddies:
       name: Eddie's Dashboard
       projects:
-        demo-rollouts:
-          displayName: Rollouts Demo
-          warehouse: demo-rollouts
         sedemo-app-demo:
           warehouse: sedemo-app-demo
         sedemo-app-oct:
