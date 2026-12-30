@@ -7,4 +7,6 @@ A static page for the `demo-ephemeral` demo in `sedemo-platform`. It shows the c
 | Push to a PR that changes this folder | `pr-<N>-<commit>` |
 | Merge to `main` | `<commit>` |
 
+A merge with `[skip ci]` in its message builds no image. Run the "Publish gatekeeper-app image" workflow to build it later.
+
 The demo is explained in `sedemo-platform/apps/demo-ephemeral/README.md`.
