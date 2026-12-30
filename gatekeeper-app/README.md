@@ -1,9 +1,10 @@
 # gatekeeper-app
 
-Trivial static app used by the `gatekeeper-stage` demo in `sedemo-platform`.
-It has no behavior of its own — its only purpose is to be an image tagged
-by git commit SHA, so a Kargo `gate` Stage can verify a matching image
-exists before promoting a Freight built from that commit.
+A static page for the `demo-ephemeral` demo in `sedemo-platform`. It shows the commit it was built from, and serves it at `/version.json` so Kargo can check which version is running.
 
-See `sedemo-platform/apps/gatekeeper-stage/README.md` for the full demo
-story and how to run it.
+| Trigger | Image tag |
+|---|---|
+| Push to a PR that changes this folder | `pr-<N>-<commit>` |
+| Merge to `main` | `<commit>` |
+
+The demo is explained in `sedemo-platform/apps/demo-ephemeral/README.md`.

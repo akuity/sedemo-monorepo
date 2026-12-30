@@ -1,11 +1,20 @@
+{{- $host := printf "%s.%s" .Release.Namespace .Values.ingress.root_domain }}
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
   name: gatekeeper-ingress
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    # Kargo checks new versions over HTTP, so it doesn't wait for the certificate.
+    nginx.ingress.kubernetes.io/ssl-redirect: "false"
 spec:
   ingressClassName: nginx
+  tls:
+  - hosts:
+    - {{ $host }}
+    secretName: gatekeeper-tls
   rules:
-  - host: "{{ .Release.Namespace }}.{{ .Values.ingress.root_domain }}"
+  - host: {{ $host }}
     http:
       paths:
       - pathType: Prefix

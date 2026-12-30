@@ -5,8 +5,5 @@ image:
   pullPolicy: IfNotPresent
   tag: unset
 
-kargo:
-  stage: dev
-
 ingress:
   root_domain: akpdemoapps.link

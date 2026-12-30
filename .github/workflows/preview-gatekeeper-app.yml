@@ -1,0 +1,52 @@
+name: PR Preview Image
+run-name: Build preview image for PR #${{ github.event.pull_request.number }}
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'gatekeeper-app/**'
+      - '.github/workflows/preview-gatekeeper-app.yml'
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}-gatekeeper-app
+  # github.sha is a temporary merge commit on pull requests. Kargo sees the branch's own commit.
+  COMMIT: ${{ github.event.pull_request.head.sha }}
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v3
+        with:
+          ref: ${{ env.COMMIT }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v2
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v2
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push PR preview image
+        uses: docker/build-push-action@v5
+        with:
+          context: gatekeeper-app
+          push: true
+          build-args: |
+            GIT_SHA=${{ env.COMMIT }}
+          labels: |
+            org.opencontainers.image.revision=${{ env.COMMIT }}
+          # The demo-ephemeral Warehouse for this PR expects pr-<N>-<commit>.
+          tags: |
+            ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:pr-${{ github.event.pull_request.number }}-${{ env.COMMIT }}

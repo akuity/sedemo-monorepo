@@ -4,13 +4,14 @@
   <meta charset="utf-8">
   <title>gatekeeper-app</title>
   <style>
-    body { font-family: monospace; background: #111; color: #eee; padding: 3rem; }
-    .sha { color: #6cf; font-size: 1.5rem; }
+    /* Change this color in a PR to see it in the preview. */
+    :root { --color: steelblue; }
+    body { font-family: monospace; background: var(--color); color: #fff; padding: 3rem; }
+    .sha { font-size: 1.5rem; }
   </style>
 </head>
 <body>
   <h1>gatekeeper-app</h1>
   <p>Running from commit: <span class="sha">__GIT_SHA__</span></p>
-  <p>Gatekeeper demo: verification gate</p>
 </body>
 </html>

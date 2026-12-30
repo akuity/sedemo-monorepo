@@ -1,0 +1,5 @@
+# Deployed with the app, so closing a PR deletes its namespace too.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Release.Namespace }}
