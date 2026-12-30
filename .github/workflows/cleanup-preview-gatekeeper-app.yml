@@ -1,10 +1,12 @@
-name: Cleanup PR Preview Image
-run-name: Delete preview image for closed PR #${{ github.event.pull_request.number }}
+name: Cleanup PR Preview Images
+run-name: Delete preview images for closed PR #${{ github.event.pull_request.number }}
 
 on:
   pull_request:
     branches:
       - main
+    paths:
+      - 'gatekeeper-app/**'
     types:
       - closed
 
@@ -18,5 +20,5 @@ jobs:
       - uses: dataaxiom/ghcr-cleanup-action@v1
         with:
           delete-tags: pr-${{ github.event.pull_request.number }}-*
-          packages: sedemo-monorepo-rollouts-app
+          packages: sedemo-monorepo-gatekeeper-app
           token: ${{ secrets.GITHUB_TOKEN }}
